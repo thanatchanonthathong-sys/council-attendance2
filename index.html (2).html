@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คชื่อสภานักเรียน โรงเรียนอำนาจเจริญ | ฝ่ายกิจกรรม & ฝ่ายปฏิคม</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #eff6ff;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #93c5fd;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1d4ed8;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .navy-white-gradient {
+            background: linear-gradient(135deg, #172554 0%, #1e3a8a 55%, #1d4ed8 100%);
+        }
+        .navy-glow {
+            box-shadow: 0 4px 20px -2px rgba(30, 58, 138, 0.28);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-200 selection:text-blue-950">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Modal Container -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4 transition-opacity">
+        <div id="modal-content" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-95 opacity-0 max-h-[90vh] flex flex-col border border-blue-100">
+            <!-- Dynamic Modal Content -->
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN VIEW ==================== -->
+    <div id="login-view" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-br from-blue-50 via-white to-slate-100">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-blue-950/10 border border-blue-100 overflow-hidden animate-fade-in">
+            
+            <!-- Top Royal Navy Blue & Clean White Banner -->
+            <div class="p-6 sm:p-7 text-center navy-white-gradient text-white relative overflow-hidden border-b-4 border-blue-200">
+                <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-xl"></div>
+                <div class="absolute -left-6 -bottom-6 w-28 h-28 rounded-full bg-blue-400/15 blur-xl"></div>
+
+                <div class="inline-block px-3 py-0.5 rounded-full bg-white/15 text-blue-100 text-[11px] font-semibold tracking-wide mb-1">
+                    โรงเรียนอำนาจเจริญ • สิกขา ชีวิต โชตนา • v3.4 ล่าสุด
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ระบบเช็คชื่อสภานักเรียน</h1>
+                <p class="text-xs sm:text-sm text-blue-100 mt-1">ฝ่ายกิจกรรม & ฝ่ายปฏิคม • ซิงค์ Google Sheets อัตโนมัติ</p>
+            </div>
+
+            <!-- Role Switcher Tabs (Admin vs Member) -->
+            <div class="px-6 pt-5">
+                <div class="grid grid-cols-2 gap-1.5 p-1.5 bg-blue-50/80 rounded-2xl border border-blue-100">
+                    <button type="button" onclick="setLoginRole('member')" id="role-tab-member"
+                        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-900 text-white shadow-sm">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>คนในฝ่าย (เช็คชื่อ)</span>
+                    </button>
+                    <button type="button" onclick="setLoginRole('admin')" id="role-tab-admin"
+                        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-blue-900 hover:bg-blue-100/70">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-blue-700"></i>
+                        <span>แอดมิน (ผู้ดูแล)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Department Selection (Shared) -->
+            <div class="px-6 pt-4">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">1. เลือกฝ่ายของคุณ</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="department" value="activity" class="peer sr-only" checked onchange="onLoginDeptChange()">
+                        <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-blue-50/50 peer-checked:border-blue-800 peer-checked:bg-blue-50/80 transition-all text-center flex flex-col items-center gap-1.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            </div>
+                            <span class="font-bold text-sm text-slate-800">ฝ่ายกิจกรรม</span>
+                        </div>
+                        <div class="absolute top-2 right-2 text-blue-800 opacity-0 peer-checked:opacity-100 transition-opacity">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 fill-blue-100"></i>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="department" value="hospitality" class="peer sr-only" onchange="onLoginDeptChange()">
+                        <div class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-blue-50/50 peer-checked:border-blue-800 peer-checked:bg-blue-50/80 transition-all text-center flex flex-col items-center gap-1.5">
+                            <div class="w-9 h-9 rounded-xl bg-slate-100 text-blue-900 flex items-center justify-center">
+                                <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                            </div>
+                            <span class="font-bold text-sm text-slate-800">ฝ่ายปฏิคม</span>
+                        </div>
+                        <div class="absolute top-2 right-2 text-blue-800 opacity-0 peer-checked:opacity-100 transition-opacity">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 fill-blue-100"></i>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- MEMBER LOGIN FORM -->
+            <form id="member-login-form" class="p-6 pt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">2. เลือกรายชื่อของคุณในฝ่าย</label>
+                    <select id="member-login-select" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm font-medium text-slate-800">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="p-3 rounded-xl bg-blue-50/90 border border-blue-200/80 flex items-start gap-2.5 text-xs text-blue-950">
+                    <i data-lucide="info" class="w-4 h-4 text-blue-700 shrink-0 mt-0.5"></i>
+                    <span>บัญชีคนในฝ่ายสามารถ <strong>ส่งรูปเช็คชื่อด้วยตัวเอง</strong>, <strong>เปลี่ยนรูปโปรไฟล์</strong> และดูอันดับการทำงานได้ (ไม่สามารถแก้ไขข้อมูลระบบหรือเช็คชื่อแทนผู้อื่น)</span>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-950 active:scale-[0.99] text-white font-bold shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <span>เข้าใช้งานบัญชีคนในฝ่าย</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <!-- ADMIN LOGIN FORM -->
+            <form id="admin-login-form" class="hidden p-6 pt-4 space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="admin-password" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">2. รหัสผ่านแอดมินประจำฝ่าย</label>
+                        <button type="button" onclick="fillDemoAdminPassword()" id="demo-admin-hint" class="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1">
+                            <i data-lucide="key-round" class="w-3 h-3"></i>
+                            <span>รหัสเริ่มต้น: 1111 (คลิกกรอก)</span>
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="admin-password" inputmode="numeric" placeholder="กรอกรหัสผ่านแอดมิน..." required
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-base tracking-widest">
+                        <button type="button" onclick="toggleAdminPassVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                            <i data-lucide="eye" id="admin-eye-icon" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-950 to-blue-800 hover:from-blue-900 hover:to-blue-700 active:scale-[0.99] text-white font-bold shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2 text-sm sm:text-base border-b-2 border-blue-300">
+                    <i data-lucide="shield" class="w-5 h-5 text-blue-200"></i>
+                    <span>เข้าสู่ระบบแอดมิน</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP VIEW ==================== -->
+    <div id="app-view" class="hidden min-h-screen flex flex-col pb-24 md:pb-8">
+        
+        <!-- Top Navigation Bar (Royal Navy Blue + Clean White Accent) -->
+        <header class="sticky top-0 z-30 navy-white-gradient text-white shadow-md border-b-2 border-blue-200">
+            <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+                <!-- Brand & Role/Dept Info -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-sm sm:text-base truncate" id="header-dept-name">ฝ่ายกิจกรรม</h1>
+                            <span id="header-role-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white text-blue-950 font-bold shrink-0">แอดมิน</span>
+                            <span id="sheet-sync-pill" onclick="syncWithGoogleSheets(true)" title="สถานะการเชื่อมต่อ Google Sheets (คลิกเพื่อซิงค์)"
+                                class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-blue-950/60 text-blue-100 border border-white/15 cursor-pointer hover:bg-blue-950 transition-colors">
+                                <span id="sheet-sync-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                <span id="sheet-sync-text">เครื่อง (Local)</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-blue-100 truncate" id="header-user-subtitle">สภานักเรียน โรงเรียนอำนาจเจริญ • v3.4 ล่าสุด</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs -->
+                <nav id="desktop-nav" class="hidden md:flex items-center gap-1 bg-blue-950/40 p-1 rounded-xl border border-white/10">
+                    <!-- Rendered dynamically based on Admin vs Member role -->
+                </nav>
+
+                <!-- Switch Account / Logout Button -->
+                <button onclick="logout()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition-all text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 border border-white/15">
+                    <i data-lucide="log-out" class="w-4 h-4 text-blue-200"></i>
+                    <span class="hidden sm:inline">เปลี่ยนบัญชี / ออก</span>
+                    <span class="sm:hidden">ออก</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 sm:pt-6">
+
+            <!-- ==================== MEMBER TAB 1: SELF CHECK-IN & PROFILE ==================== -->
+            <section id="tab-member-self" class="tab-section hidden space-y-5 animate-fade-in max-w-3xl mx-auto">
+                
+                <!-- Member Profile Card (Upload & Remove Profile Picture Allowed) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100 flex flex-col sm:flex-row items-center gap-5 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-blue-100/40 rounded-bl-full pointer-events-none"></div>
+                    
+                    <!-- Avatar with Upload Button -->
+                    <div class="relative group shrink-0">
+                        <div id="member-profile-avatar" class="w-24 h-24 rounded-2xl bg-blue-50 border-4 border-blue-800 shadow-md overflow-hidden flex items-center justify-center text-blue-900 font-bold text-2xl">
+                            <!-- Avatar Image or Initials -->
+                        </div>
+                        <label for="profile-photo-input" title="เปลี่ยนรูปโปรไฟล์"
+                            class="absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-blue-900 hover:bg-blue-950 text-white shadow-md flex items-center justify-center cursor-pointer transition-transform active:scale-90 border-2 border-white">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                        </label>
+                        <input type="file" id="profile-photo-input" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden">
+                    </div>
+
+                    <!-- Member Details -->
+                    <div class="text-center sm:text-left flex-1 min-w-0">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-xs font-semibold mb-1">
+                            <span id="member-card-dept">ฝ่ายกิจกรรม</span>
+                            <span>•</span>
+                            <span id="member-card-code" class="font-mono">660101</span>
+                        </div>
+                        <h2 id="member-card-name" class="text-xl font-bold text-slate-900 truncate">ชื่อสมาชิก</h2>
+                        <p id="member-card-role" class="text-sm text-slate-500">ตำแหน่งในฝ่าย</p>
+                        <div class="mt-2 flex items-center justify-center sm:justify-start gap-3 flex-wrap">
+                            <label for="profile-photo-input" class="text-xs font-semibold text-blue-800 hover:underline cursor-pointer flex items-center gap-1">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                <span>เปลี่ยนรูปโปรไฟล์</span>
+                            </label>
+                            <button type="button" id="remove-profile-photo-btn" onclick="removeOwnProfilePhoto()" class="hidden text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>ลบรูปโปรไฟล์</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Personal Stats Mini Pill -->
+                    <div class="flex sm:flex-col gap-2 shrink-0 bg-blue-50/70 p-3 rounded-2xl border border-blue-100 text-center">
+                        <div>
+                            <div class="text-[11px] text-slate-500">มาทำงานแล้ว</div>
+                            <div id="member-personal-present" class="text-lg font-bold text-blue-900">0 ครั้ง</div>
+                        </div>
+                        <div class="border-l sm:border-l-0 sm:border-t border-blue-200 pl-2 sm:pl-0 sm:pt-1">
+                            <div class="text-[11px] text-slate-500">ขาดงาน</div>
+                            <div id="member-personal-absent" class="text-sm font-bold text-rose-600">0 ครั้ง</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Self Check-in with Photo Proof Card -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center">
+                                <i data-lucide="camera" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-800">เช็คชื่อด้วยตัวเอง (แนบรูปหลักฐาน)</h3>
+                                <p class="text-xs text-slate-500">ถ่ายรูปหรืออัปโหลดภาพขณะปฏิบัติงานเพื่อยืนยันการเช็คชื่อ</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="self-checkin-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">วันที่ปฏิบัติงาน</label>
+                                <input type="date" id="self-date" onchange="loadSelfCheckinState()" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">งาน / กิจกรรมที่ทำวันนี้</label>
+                                <input type="text" id="self-event" placeholder="เช่น ประชุมสภา, จัดสถานที่งาน..." required
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Status Selection -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">สถานะการเข้าร่วม</label>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="self-status" value="present" class="peer sr-only" checked>
+                                    <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center font-bold text-xs sm:text-sm text-slate-600 peer-checked:text-emerald-700 transition-all">
+                                        ✅ มาทำงาน
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="self-status" value="late" class="peer sr-only">
+                                    <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center font-bold text-xs sm:text-sm text-slate-600 peer-checked:text-amber-700 transition-all">
+                                        ⏰ มาสาย
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="self-status" value="leave" class="peer sr-only">
+                                    <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 peer-checked:border-blue-800 peer-checked:bg-blue-50 text-center font-bold text-xs sm:text-sm text-slate-600 peer-checked:text-blue-900 transition-all">
+                                        📝 ขอลา
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Photo Proof Upload Box -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                                รูปภาพหลักฐานการทำงาน <span class="text-rose-600">*จำเป็นต้องแนบรูป</span>
+                            </label>
+                            
+                            <div id="self-photo-dropzone" onclick="document.getElementById('self-proof-input').click()"
+                                class="border-2 border-dashed border-blue-300 hover:border-blue-700 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-5 text-center cursor-pointer transition-all">
+                                <div id="self-photo-placeholder" class="space-y-2 py-2">
+                                    <div class="w-12 h-12 rounded-2xl bg-blue-900 text-white mx-auto flex items-center justify-center shadow-sm">
+                                        <i data-lucide="camera" class="w-6 h-6"></i>
+                                    </div>
+                                    <div class="text-sm font-bold text-blue-950">แตะเพื่อถ่ายรูป หรือเลือกรูปภาพหลักฐาน</div>
+                                    <p class="text-xs text-slate-500">รองรับภาพจากกล้องมือถือและคลังภาพ (ย่อขนาดอัตโนมัติ)</p>
+                                </div>
+                                <div id="self-photo-preview-wrap" class="hidden space-y-2">
+                                    <img id="self-photo-preview" src="" alt="หลักฐานการเช็คชื่อ" class="max-h-60 mx-auto rounded-xl shadow-md object-contain border border-slate-200">
+                                    <div class="text-xs font-semibold text-blue-800 flex items-center justify-center gap-1">
+                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                        <span>แตะที่รูปเพื่อเปลี่ยนรูปภาพใหม่</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="file" id="self-proof-input" accept="image/*" onchange="handleProofPhotoSelect(event)" class="hidden">
+                        </div>
+
+                        <!-- Optional Note -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                            <input type="text" id="self-note" placeholder="เช่น กำลังจัดบอร์ดหน้าห้องประชุม, ติดเรียนคาบ 8..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm">
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-950 to-blue-800 hover:from-blue-900 hover:to-blue-700 active:scale-[0.99] text-white font-bold shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2 border-b-2 border-blue-200">
+                            <i data-lucide="send" class="w-5 h-5 text-blue-200"></i>
+                            <span>ส่งรูปภาพและบันทึกเช็คชื่อ</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Read-Only Team Status Today -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">สถานะเพื่อนร่วมฝ่ายในวันที่เลือก</h3>
+                            <p class="text-xs text-slate-500">ดูข้อมูลได้อย่างเดียว (ไม่สามารถแก้ไขของผู้อื่นได้)</p>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold flex items-center gap-1">
+                            <i data-lucide="lock" class="w-3 h-3"></i> อ่านอย่างเดียว
+                        </span>
+                    </div>
+                    <div id="member-readonly-team-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SHARED TAB: WORK RANKING & INACTIVE ALERTS ==================== -->
+            <section id="tab-ranking" class="tab-section hidden space-y-6 animate-fade-in">
+                
+                <!-- Header & Department Filter -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-900 text-white flex items-center justify-center shadow-md navy-glow shrink-0">
+                            <i data-lucide="trophy" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">จัดอันดับการทำงานในภาพรวม</h2>
+                            <p class="text-xs sm:text-sm text-slate-500">ติดตามความขยัน และตรวจสอบรายชื่อบุคคลที่ไม่ค่อยทำงาน</p>
+                        </div>
+                    </div>
+
+                    <!-- Filter Pills -->
+                    <div class="flex items-center gap-1.5 bg-blue-50/80 p-1.5 rounded-2xl border border-blue-100 self-start md:self-auto">
+                        <button type="button" onclick="setRankingFilter('all')" data-rfilter="all"
+                            class="rank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white shadow-sm transition-all">
+                            รวมทุกฝ่าย
+                        </button>
+                        <button type="button" onclick="setRankingFilter('activity')" data-rfilter="activity"
+                            class="rank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold text-blue-900 hover:bg-blue-100 transition-all">
+                            ฝ่ายกิจกรรม
+                        </button>
+                        <button type="button" onclick="setRankingFilter('hospitality')" data-rfilter="hospitality"
+                            class="rank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold text-blue-900 hover:bg-blue-100 transition-all">
+                            ฝ่ายปฏิคม
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Strip -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">สมาชิกทั้งหมดที่ประเมิน</div>
+                        <div id="rank-kpi-members" class="text-2xl font-bold text-blue-900 mt-1">0 คน</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">อัตราการทำงานเฉลี่ย</div>
+                        <div id="rank-kpi-avg" class="text-2xl font-bold text-emerald-600 mt-1">0%</div>
+                    </div>
+                    <div class="bg-blue-50/80 rounded-2xl p-4 border border-blue-200 shadow-sm">
+                        <div class="text-xs text-blue-900 font-semibold flex items-center gap-1">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-blue-700 fill-blue-200"></i> คนขยันดีเด่น (≥ 80%)
+                        </div>
+                        <div id="rank-kpi-top" class="text-2xl font-bold text-blue-950 mt-1">0 คน</div>
+                    </div>
+                    <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-sm">
+                        <div class="text-xs text-rose-800 font-semibold flex items-center gap-1">
+                            <i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-600"></i> กลุ่มไม่ค่อยทำงาน (< 50%)
+                        </div>
+                        <div id="rank-kpi-inactive" class="text-2xl font-bold text-rose-600 mt-1">0 คน</div>
+                    </div>
+                </div>
+
+                <!-- ALERT SECTION: บุคคลที่ไม่ค่อยทำงาน / ขาดงานบ่อย -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-rose-200 relative overflow-hidden">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="user-x" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-rose-700">รายชื่อเฝ้าระวัง: บุคคลที่ไม่ค่อยทำงาน / ขาดงานบ่อย</h3>
+                                <p class="text-xs text-slate-500">แสดงสมาชิกที่มีคะแนนการมาทำงานต่ำกว่า 60% หรือมีประวัติขาดงานสะสม</p>
+                            </div>
+                        </div>
+                        <span id="inactive-count-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">
+                            พบ 0 คน
+                        </span>
+                    </div>
+
+                    <div id="inactive-members-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- LEADERBOARD SECTION: จัดอันดับการทำงานทั้งหมด -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center">
+                                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-800">ตารางจัดอันดับความรับผิดชอบในการทำงาน</h3>
+                                <p class="text-xs text-slate-500">เรียงลำดับจากผู้ที่ให้ความร่วมมือและมาปฏิบัติงานมากที่สุดไปน้อยที่สุด</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="leaderboard-list" class="space-y-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== ADMIN TAB 1: CHECK-IN & PHOTO VERIFICATION ==================== -->
+            <section id="tab-admin-checkin" class="tab-section hidden space-y-5 animate-fade-in">
+                
+                <!-- Event & Date Control Card -->
+                <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-blue-100">
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 flex-1">
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">วันที่ปฏิบัติงาน</label>
+                                <input type="date" id="admin-checkin-date" onchange="loadAdminCheckinSession()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm font-medium text-slate-800">
+                            </div>
+                            <div class="sm:col-span-8">
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">ชื่องาน / กิจกรรม</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="admin-checkin-event" placeholder="เช่น ประชุมสภาประจำสัปดาห์, เตรียมงานกีฬาสี..."
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm font-medium text-slate-800">
+                                    <div class="relative">
+                                        <button type="button" onclick="togglePresetMenu()" title="เลือกชื่องานด่วน"
+                                            class="h-full px-3 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 flex items-center justify-center transition-colors">
+                                            <i data-lucide="list-plus" class="w-5 h-5"></i>
+                                        </button>
+                                        <div id="preset-menu" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-20">
+                                            <div class="px-3 py-1 text-[11px] font-semibold text-slate-400">เลือกชื่องานที่ใช้บ่อย</div>
+                                            <button type="button" onclick="selectEventPreset('ประชุมสภาประจำสัปดาห์')" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 text-slate-700">ประชุมสภาประจำสัปดาห์</button>
+                                            <button type="button" onclick="selectEventPreset('ปฏิบัติหน้าที่เวรประจำวัน')" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 text-slate-700">ปฏิบัติหน้าที่เวรประจำวัน</button>
+                                            <button type="button" onclick="selectEventPreset('เตรียมสถานที่จัดกิจกรรม')" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 text-slate-700">เตรียมสถานที่จัดกิจกรรม</button>
+                                            <button type="button" onclick="selectEventPreset('ต้อนรับคณะศึกษาดูงาน')" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 text-slate-700">ต้อนรับคณะศึกษาดูงาน</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="saveAdminAttendance()"
+                                class="w-full md:w-auto px-6 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 active:scale-[0.98] text-white font-bold shadow-md shadow-blue-900/20 transition-all flex items-center justify-center gap-2 text-sm border-b-2 border-blue-300">
+                                <i data-lucide="save" class="w-4 h-4 text-blue-200"></i>
+                                <span>บันทึกการเช็คชื่อ</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Summary Strip -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <div class="bg-blue-50 rounded-xl p-2.5 px-3 flex items-center justify-between border border-blue-100">
+                            <span class="text-xs text-blue-900 font-semibold">ทั้งหมด</span>
+                            <span id="live-total" class="text-base font-bold text-blue-950">0</span>
+                        </div>
+                        <div class="bg-emerald-50/80 rounded-xl p-2.5 px-3 flex items-center justify-between border border-emerald-100">
+                            <span class="text-xs text-emerald-700 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>มาทำงาน</span>
+                            <span id="live-present" class="text-base font-bold text-emerald-700">0</span>
+                        </div>
+                        <div class="bg-amber-50/80 rounded-xl p-2.5 px-3 flex items-center justify-between border border-amber-200">
+                            <span class="text-xs text-amber-800 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>มาสาย</span>
+                            <span id="live-late" class="text-base font-bold text-amber-700">0</span>
+                        </div>
+                        <div class="bg-sky-50/80 rounded-xl p-2.5 px-3 flex items-center justify-between border border-sky-100">
+                            <span class="text-xs text-sky-800 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-600"></span>ลา</span>
+                            <span id="live-leave" class="text-base font-bold text-sky-800">0</span>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 bg-rose-50/80 rounded-xl p-2.5 px-3 flex items-center justify-between border border-rose-100">
+                            <span class="text-xs text-rose-700 font-medium flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>ขาดงาน</span>
+                            <span id="live-absent" class="text-base font-bold text-rose-700">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search & Bulk Actions -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="admin-checkin-search" oninput="renderAdminCheckinList()" placeholder="ค้นหาชื่อ, ชื่อเล่น, รหัส หรือตำแหน่ง..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="markAllStatus('present')"
+                            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="check-check" class="w-4 h-4"></i>
+                            <span>เช็คมาทั้งหมด</span>
+                        </button>
+                        <button type="button" onclick="copyLineSummary()"
+                            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                            <i data-lucide="copy" class="w-4 h-4 text-blue-800"></i>
+                            <span>คัดลอกส่ง LINE</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Attendance Cards List (Shows Self-Checkin Photo Proof Thumbnails!) -->
+                <div id="admin-checkin-list" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- ==================== ADMIN TAB 2: HISTORY & EXPORT ==================== -->
+            <section id="tab-admin-history" class="tab-section hidden space-y-5 animate-fade-in">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">ประวัติการปฏิบัติงาน & ส่งออกรายงาน</h2>
+                        <p class="text-xs text-slate-500">ตรวจสอบบันทึกย้อนหลัง ดูรูปภาพหลักฐาน และดาวน์โหลดไฟล์ Excel (CSV)</p>
+                    </div>
+                    <button onclick="exportAllHistoryCSV()" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>ดาวน์โหลดรายงานรวม (CSV)</span>
+                    </button>
+                </div>
+
+                <div id="admin-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- ==================== ADMIN TAB 3: MEMBERS MANAGEMENT ==================== -->
+            <section id="tab-admin-members" class="tab-section hidden space-y-5 animate-fade-in">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">จัดการสมาชิก<span id="members-dept-title">ฝ่ายกิจกรรม</span></h2>
+                        <p class="text-xs text-slate-500 mt-0.5">เพิ่ม ลบ แก้ไขรายชื่อ หรือเปลี่ยนรูปโปรไฟล์สมาชิก (ปัจจุบันมี <span id="members-total-count" class="font-bold text-blue-900">0</span> คน)</p>
+                    </div>
+                    <button type="button" onclick="openMemberModal()"
+                        class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm shadow-md shadow-blue-900/20 transition-all flex items-center justify-center gap-2 border-b-2 border-blue-300">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-blue-200"></i>
+                        <span>เพิ่มสมาชิกใหม่</span>
+                    </button>
+                </div>
+
+                <div class="relative max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="member-manage-search" oninput="renderMembersManagement()" placeholder="ค้นหารายชื่อสมาชิก..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm">
+                </div>
+
+                <div id="members-manage-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- ==================== ADMIN TAB 4: SETTINGS ==================== -->
+            <section id="tab-admin-settings" class="tab-section hidden space-y-5 animate-fade-in max-w-2xl mx-auto">
+                <!-- Google Sheets Cloud Sync Card -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-blue-200">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="sheet" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-800">เชื่อมต่อฐานข้อมูล Google Sheets</h3>
+                                <p class="text-xs text-slate-500">เก็บข้อมูลสมาชิก ประวัติเช็คชื่อ และรูปภาพลง Google Sheet อัตโนมัติ</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openAppsScriptGuideModal()"
+                            class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-bold shrink-0 flex items-center gap-1">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                            <span>โค้ด Google Sheet</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
+                            <input type="url" id="google-sheet-url" placeholder="https://script.google.com/macros/s/....../exec"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-xs sm:text-sm font-mono">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="saveGoogleSheetConfig()"
+                                class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                <span>บันทึก URL</span>
+                            </button>
+                            <button type="button" onclick="syncWithGoogleSheets(true)"
+                                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-colors flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                <span>ซิงค์ข้อมูลเดี๋ยวนี้</span>
+                            </button>
+                            <span id="last-synced-label" class="text-xs text-slate-400 ml-auto">ยังไม่เคยซิงค์กับชีต</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center">
+                            <i data-lucide="key-round" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">เปลี่ยนรหัสผ่านแอดมินประจำฝ่าย</h3>
+                            <p class="text-xs text-slate-500">ตั้งรหัสผ่านใหม่สำหรับเข้าใช้งานส่วนผู้ดูแลของฝ่ายปัจจุบัน</p>
+                        </div>
+                    </div>
+
+                    <form id="change-password-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="password" id="new-password" placeholder="รหัสผ่านใหม่ (≥ 4 ตัว)" required
+                            class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm">
+                        <input type="password" id="confirm-password" placeholder="ยืนยันรหัสผ่านใหม่" required
+                            class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-800 text-sm">
+                        <button type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-sm font-bold transition-colors">
+                            บันทึกรหัสผ่านใหม่
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-100">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center shrink-0">
+                            <i data-lucide="database-backup" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">สำรองและกู้คืนข้อมูลระบบ</h3>
+                            <p class="text-xs text-slate-500">ส่งออกไฟล์ข้อมูลทั้งหมด (รวมรูปโปรไฟล์และหลักฐาน) หรือนำเข้าไฟล์สำรอง</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="exportBackupJSON()"
+                            class="p-4 rounded-2xl border border-blue-100 hover:border-blue-400 hover:bg-blue-50/50 transition-all flex items-center gap-3 text-left">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center shrink-0">
+                                <i data-lucide="download-cloud" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-slate-800">สำรองข้อมูล (JSON)</div>
+                                <div class="text-xs text-slate-500">ดาวน์โหลดเก็บไว้ในเครื่อง</div>
+                            </div>
+                        </button>
+
+                        <label class="p-4 rounded-2xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition-all flex items-center gap-3 text-left cursor-pointer">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 text-blue-900 flex items-center justify-center shrink-0">
+                                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-slate-800">กู้คืนข้อมูล (JSON)</div>
+                                <div class="text-xs text-slate-500">นำเข้าไฟล์สำรอง</div>
+                            </div>
+                            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-rose-50/80 rounded-3xl p-5 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-rose-800">รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น</h4>
+                        <p class="text-xs text-rose-600 mt-0.5">ล้างประวัติทั้งหมดและคืนค่ารายชื่อสมาชิกตัวอย่างเริ่มต้น</p>
+                    </div>
+                    <button type="button" onclick="confirmResetSystem()"
+                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 transition-colors">
+                        รีเซ็ตระบบ
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-blue-100 z-30 px-2 py-1.5 flex justify-around items-center shadow-[0_-4px_15px_rgba(30,58,138,0.08)]">
+            <!-- Rendered dynamically based on Admin vs Member role -->
+        </nav>
+    </div>
+
+    <script>
+        // ==================== DATA & STATE MANAGEMENT ====================
+        const APP_VERSION = 'v3.4';
+        const STORAGE_KEY = 'council_attendance_amnatcharoen_v3_4';
+        const SHEET_URL_KEY = 'council_attendance_gsheet_url_v3_4';
+        const DEFAULT_GSHEET_URL = '';
+
+        const DEFAULT_DATA = {
+            version: APP_VERSION,
+            updatedAt: Date.now(),
+            passwords: {
+                activity: '1111',
+                hospitality: '2222'
+            },
+            members: {
+                activity: [
+                    { id: 'act-1', code: '660101', name: 'นายกฤตภาส วรโชติ', nickname: 'กฤต', role: 'ประธานฝ่ายกิจกรรม', avatar: '' },
+                    { id: 'act-2', code: '660102', name: 'นางสาวณัฐนิชา พิพัฒน์กุล', nickname: 'ณัฐ', role: 'รองประธานฝ่ายกิจกรรม', avatar: '' },
+                    { id: 'act-3', code: '660103', name: 'นายธนกฤต จันทร์เพ็ญ', nickname: 'ธันวา', role: 'เลขานุการฝ่าย', avatar: '' },
+                    { id: 'act-4', code: '660104', name: 'นางสาวปุณยวีร์ สวัสดิ์วงศ์', nickname: 'ปุณย์', role: 'หัวหน้าฝ่ายจัดงาน', avatar: '' },
+                    { id: 'act-5', code: '660105', name: 'นายภูมิพัฒน์ วัฒนากูล', nickname: 'ภูมิ', role: 'ฝ่ายโสตทัศนูปกรณ์และเวที', avatar: '' },
+                    { id: 'act-6', code: '660106', name: 'นางสาวกัญญาณัฐ โรจนกุล', nickname: 'กัญญา', role: 'ฝ่ายประชาสัมพันธ์กิจกรรม', avatar: '' },
+                    { id: 'act-7', code: '660107', name: 'นายศุภวิชญ์ ทองดี', nickname: 'วิชญ์', role: 'กรรมการฝ่ายกิจกรรม', avatar: '' },
+                    { id: 'act-8', code: '660108', name: 'นางสาวพิมพ์ชนก แก้วมณี', nickname: 'พิมพ์', role: 'กรรมการฝ่ายกิจกรรม', avatar: '' }
+                ],
+                hospitality: [
+                    { id: 'hos-1', code: '660201', name: 'นางสาวแพรวา ศิริวัฒน์', nickname: 'แพร', role: 'ประธานฝ่ายปฏิคม', avatar: '' },
+                    { id: 'hos-2', code: '660202', name: 'นายกิตติกวิน เจริญสุข', nickname: 'กวิน', role: 'รองประธานฝ่ายปฏิคม', avatar: '' },
+                    { id: 'hos-3', code: '660203', name: 'นางสาวชลธิชา มณีรัตน์', nickname: 'น้ำฝน', role: 'เลขานุการฝ่าย', avatar: '' },
+                    { id: 'hos-4', code: '660204', name: 'นางสาวอริสรา พงษ์ไพบูลย์', nickname: 'อริส', role: 'หัวหน้าทีมต้อนรับ', avatar: '' },
+                    { id: 'hos-5', code: '660205', name: 'นายพีรพัฒน์ ดำรงค์กุล', nickname: 'พีท', role: 'ฝ่ายจัดเลี้ยงและอาหารว่าง', avatar: '' },
+                    { id: 'hos-6', code: '660206', name: 'นางสาวพิมพ์มาดา เลิศล้ำ', nickname: 'พิมพ์', role: 'ฝ่ายจัดสถานที่รับรอง', avatar: '' },
+                    { id: 'hos-7', code: '660207', name: 'นางสาวรินรดา โชติช่วง', nickname: 'ริน', role: 'กรรมการฝ่ายปฏิคม', avatar: '' },
+                    { id: 'hos-8', code: '660208', name: 'นายจิรายุส แสงทอง', nickname: 'กาย', role: 'กรรมการฝ่ายปฏิคม', avatar: '' }
+                ]
+            },
+            records: {
+                activity: [],
+                hospitality: []
+            }
+        };
+
+        const DEPT_NAMES = {
+            activity: 'ฝ่ายกิจกรรม',
+            hospitality: 'ฝ่ายปฏิคม'
+        };
+
+        // Runtime State
+        let appData = loadAppData();
+        let googleSheetUrl = localStorage.getItem(SHEET_URL_KEY) || DEFAULT_GSHEET_URL;
+        let isSyncingSheet = false;
+        let loginRole = 'member';
+        let currentRole = null;
+        let currentDept = null;
+        let currentMemberId = null;
+        let currentTab = '';
+        let currentSessionId = null;
+        let currentAttendanceMap = {};
+        let pendingSelfProofPhoto = '';
+        let rankingFilter = 'all';
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            onLoginDeptChange();
+            setLoginRole('member');
+            updateSheetSyncBadge('idle');
+
+            if (googleSheetUrl) {
+                pullFromGoogleSheetsOnStart();
+            }
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('preset-menu');
+                if (menu && !menu.contains(e.target) && !e.target.closest('button[onclick="togglePresetMenu()"]')) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+
+        function createDemoProofBadgeSvg(labelText) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#172554"/>
+                        <stop offset="100%" stop-color="#1d4ed8"/>
+                    </linearGradient>
+                </defs>
+                <rect width="400" height="260" fill="url(#g)"/>
+                <circle cx="340" cy="50" r="45" fill="#ffffff" opacity="0.2"/>
+                <rect x="24" y="150" width="352" height="86" rx="14" fill="rgba(255,255,255,0.95)"/>
+                <text x="42" y="185" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0f172a">📸 ภาพหลักฐานเช็คชื่อด้วยตัวเอง</text>
+                <text x="42" y="212" font-family="sans-serif" font-size="13" fill="#1e3a8a">${labelText}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    const legacyKeys = [
+                        'council_attendance_amnatcharoen_v3_3',
+                        'council_attendance_amnatcharoen_v3_2',
+                        'council_attendance_amnatcharoen_navy_v1'
+                    ];
+                    for (const key of legacyKeys) {
+                        const legacyRaw = localStorage.getItem(key);
+                        if (legacyRaw) {
+                            const migrated = normalizeAppData(JSON.parse(legacyRaw));
+                            saveAppData(migrated, false);
+                            return migrated;
+                        }
+                    }
+                    const seeded = createSeededData();
+                    saveAppData(seeded, false);
+                    return seeded;
+                }
+                return normalizeAppData(JSON.parse(raw));
+            } catch (err) {
+                return createSeededData();
+            }
+        }
+
+        function normalizeAppData(data) {
+            const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            if (!data || typeof data !== 'object') return base;
+            return {
+                version: APP_VERSION,
+                updatedAt: Number(data.updatedAt) || Date.now(),
+                passwords: {
+                    activity: String(data.passwords?.activity || base.passwords.activity),
+                    hospitality: String(data.passwords?.hospitality || base.passwords.hospitality)
+                },
+                members: {
+                    activity: Array.isArray(data.members?.activity) ? data.members.activity : base.members.activity,
+                    hospitality: Array.isArray(data.members?.hospitality) ? data.members.hospitality : base.members.hospitality
+                },
+                records: {
+                    activity: Array.isArray(data.records?.activity) ? data.records.activity : [],
+                    hospitality: Array.isArray(data.records?.hospitality) ? data.records.hospitality : []
+                }
+            };
+        }
+
+        function saveAppData(data = appData, pushToSheet = true) {
+            try {
+                data.version = APP_VERSION;
+                data.updatedAt = Date.now();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                if (pushToSheet && googleSheetUrl) {
+                    pushToGoogleSheets();
+                }
+            } catch (err) {
+                showToast('พื้นที่จัดเก็บเต็ม กรุณาลบประวัติเก่าบางส่วนหรือสำรองข้อมูล', 'error');
+            }
+        }
+
+        // ==================== GOOGLE SHEETS SYNC ENGINE ====================
+        function updateSheetSyncBadge(status, detailText = '') {
+            const dot = document.getElementById('sheet-sync-dot');
+            const text = document.getElementById('sheet-sync-text');
+            const label = document.getElementById('last-synced-label');
+            if (!dot || !text) return;
+
+            if (!googleSheetUrl) {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+                text.textContent = 'เครื่อง (Local)';
+            } else if (status === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+                text.textContent = 'กำลังซิงค์...';
+            } else if (status === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                text.textContent = 'ซิงค์ไม่สำเร็จ';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'Google Sheet';
+            }
+
+            if (label && detailText) {
+                label.textContent = detailText;
+            }
+        }
+
+        function saveGoogleSheetConfig() {
+            const inputVal = document.getElementById('google-sheet-url').value.trim();
+            if (inputVal && !inputVal.startsWith('https://script.google.com/macros/s/')) {
+                showToast('กรุณาใส่ลิงก์ Google Apps Script Web App ที่ขึ้นต้นด้วย https://script.google.com/macros/s/', 'error');
+                return;
+            }
+            googleSheetUrl = inputVal;
+            localStorage.setItem(SHEET_URL_KEY, googleSheetUrl);
+            updateSheetSyncBadge(googleSheetUrl ? 'idle' : 'off');
+            showToast(googleSheetUrl ? 'บันทึกลิงก์ Google Sheets เรียบร้อยแล้ว' : 'ยกเลิกการเชื่อมต่อ Google Sheets แล้ว', 'success');
+            if (googleSheetUrl) {
+                syncWithGoogleSheets(true);
+            }
+        }
+
+        async function pullFromGoogleSheetsOnStart() {
+            if (!googleSheetUrl || isSyncingSheet) return;
+            isSyncingSheet = true;
+            updateSheetSyncBadge('syncing');
+            try {
+                const res = await fetch(`${googleSheetUrl}?action=read&t=${Date.now()}`, { method: 'GET' });
+                const json = await res.json();
+                if (json && json.ok && json.data) {
+                    const remoteData = normalizeAppData(json.data);
+                    if (remoteData.updatedAt >= appData.updatedAt) {
+                        appData = remoteData;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                        onLoginDeptChange();
+                    } else {
+                        await pushToGoogleSheets(false);
+                    }
+                    const nowStr = getCurrentTimeString();
+                    updateSheetSyncBadge('ok', `ซิงค์ล่าสุดเมื่อ ${nowStr} น.`);
+                } else {
+                    updateSheetSyncBadge('ok', 'เชื่อมต่อพร้อมใช้งาน');
+                }
+            } catch (err) {
+                updateSheetSyncBadge('error', 'ดึงข้อมูลจากชีตไม่ได้ (ใช้ข้อมูลในเครื่องชั่วคราว)');
+            } finally {
+                isSyncingSheet = false;
+            }
+        }
+
+        async function pushToGoogleSheets(showNotify = false) {
+            if (!googleSheetUrl) {
+                if (showNotify) showToast('กรุณาตั้งค่าลิงก์ Google Apps Script Web App ในหน้าตั้งค่าก่อนครับ', 'info');
+                return;
+            }
+            if (isSyncingSheet) return;
+            isSyncingSheet = true;
+            updateSheetSyncBadge('syncing');
+
+            try {
+                await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save',
+                        payload: appData
+                    })
+                });
+                const nowStr = getCurrentTimeString();
+                updateSheetSyncBadge('ok', `บันทึกลง Google Sheet ล่าสุด ${nowStr} น.`);
+                if (showNotify) showToast('ซิงค์ข้อมูลขึ้น Google Sheets เรียบร้อยแล้ว!', 'success');
+            } catch (err) {
+                updateSheetSyncBadge('error', 'ซิงค์ไม่สำเร็จ ข้อมูลถูกเก็บไว้ในเครื่องแล้ว');
+                if (showNotify) showToast('ไม่สามารถส่งข้อมูลไป Google Sheets ได้ในขณะนี้', 'error');
+            } finally {
+                isSyncingSheet = false;
+            }
+        }
+
+        function syncWithGoogleSheets(showNotify = false) {
+            if (!googleSheetUrl) {
+                if (currentRole === 'admin') {
+                    switchTab('admin-settings');
+                }
+                showToast('กรุณากรอกลิงก์ Google Apps Script Web App เพื่อเก็บข้อมูลใน Google Sheets', 'info');
+                return;
+            }
+            pushToGoogleSheets(showNotify);
+        }
+
+        function openAppsScriptGuideModal() {
+            const scriptCode = `function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('CouncilDB') || ss.insertSheet('CouncilDB');
+  const raw = sheet.getRange('A1').getValue();
+  const data = raw ? JSON.parse(raw) : null;
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, data }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('CouncilDB') || ss.insertSheet('CouncilDB');
+  const body = JSON.parse(e.postData.contents || '{}');
+  if (body.action === 'save' && body.payload) {
+    sheet.getRange('A1').setValue(JSON.stringify(body.payload));
+    sheet.getRange('B1').setValue(new Date());
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+            showModal(`
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">วิธีตั้งค่า Google Sheets (ฟรี ไม่จำกัด)</h3>
+                        <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <ol class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-decimal list-inside">
+                        <li>สร้างไฟล์ <strong>Google Sheets</strong> ใหม่ แล้วไปที่เมนู <strong>ส่วนขยาย (Extensions) &gt; Apps Script</strong></li>
+                        <li>ลบโค้ดเดิมออก แล้ววางโค้ดด้านล่างนี้ลงไป กดบันทึก</li>
+                        <li>กดปุ่ม <strong>ทำให้ใช้งานได้ (Deploy) &gt; รายการที่ทำให้ใช้งานได้ใหม่ (New deployment)</strong> เลือกประเภทเป็น <strong>เว็บแอป (Web app)</strong> และตั้งค่าผู้มีสิทธิ์เข้าถึงเป็น <strong>ทุกคน (Anyone)</strong></li>
+                        <li>นำ <strong>Web App URL</strong> ที่ได้มาวางในช่องตั้งค่าของระบบ</li>
+                    </ol>
+                    <pre id="apps-script-code-box" class="bg-slate-900 text-blue-100 p-3.5 rounded-2xl text-[11px] overflow-x-auto font-mono leading-relaxed">${escapeHtml(scriptCode)}</pre>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>คัดลอกโค้ด Apps Script</span>
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function copyAppsScriptCode() {
+            const el = document.getElementById('apps-script-code-box');
+            if (!el) return;
+            const ta = document.createElement('textarea');
+            ta.value = el.textContent;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('คัดลอกโค้ด Google Apps Script แล้ว!', 'success');
+        }
+
+        function createSeededData() {
+            const data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            const d1 = getOffsetDateString(-1);
+            const d2 = getOffsetDateString(-3);
+            const d3 = getOffsetDateString(-5);
+
+            data.records.activity = [
+                {
+                    id: 'seed-act-1',
+                    date: d1,
+                    eventName: 'เตรียมสถานที่และเวทีงานต้อนรับน้องใหม่',
+                    updatedAt: '16:30',
+                    entries: data.members.activity.map((m, i) => ({
+                        memberId: m.id,
+                        status: (i === 6 || i === 7) ? 'absent' : (i === 4 ? 'late' : 'present'),
+                        time: (i === 6 || i === 7) ? '-' : '16:15',
+                        note: i === 6 ? 'ไม่แจ้งสาเหตุ' : (i === 4 ? 'ติดเรียนเสริม' : ''),
+                        proofPhoto: i === 0 ? createDemoProofBadgeSvg('กฤต • เตรียมเวทีหอประชุม') : ''
+                    }))
+                },
+                {
+                    id: 'seed-act-2',
+                    date: d2,
+                    eventName: 'ประชุมสภาวางแผนโครงการประจำเดือน',
+                    updatedAt: '15:45',
+                    entries: data.members.activity.map((m, i) => ({
+                        memberId: m.id,
+                        status: (i === 6 || i === 7) ? 'absent' : 'present',
+                        time: (i === 6 || i === 7) ? '-' : '15:30',
+                        note: '',
+                        proofPhoto: ''
+                    }))
+                },
+                {
+                    id: 'seed-act-3',
+                    date: d3,
+                    eventName: 'ปฏิบัติหน้าที่เวรประชาสัมพันธ์หน้าเสาธง',
+                    updatedAt: '07:50',
+                    entries: data.members.activity.map((m, i) => ({
+                        memberId: m.id,
+                        status: i === 7 ? 'absent' : (i === 6 ? 'leave' : 'present'),
+                        time: i === 7 ? '-' : '07:40',
+                        note: i === 6 ? 'ลากิจ' : '',
+                        proofPhoto: ''
+                    }))
+                }
+            ];
+
+            data.records.hospitality = [
+                {
+                    id: 'seed-hos-1',
+                    date: d1,
+                    eventName: 'ต้อนรับคณะกรรมการประเมินสถานศึกษา',
+                    updatedAt: '08:15',
+                    entries: data.members.hospitality.map((m, i) => ({
+                        memberId: m.id,
+                        status: (i === 6 || i === 7) ? 'absent' : (i === 4 ? 'late' : 'present'),
+                        time: (i === 6 || i === 7) ? '-' : '08:05',
+                        note: '',
+                        proofPhoto: i === 0 ? createDemoProofBadgeSvg('แพร • จัดเตรียมน้ำรับรองแขก') : ''
+                    }))
+                },
+                {
+                    id: 'seed-hos-2',
+                    date: d2,
+                    eventName: 'จัดเตรียมอาหารว่างประชุมผู้บริหาร',
+                    updatedAt: '13:00',
+                    entries: data.members.hospitality.map((m, i) => ({
+                        memberId: m.id,
+                        status: i === 7 ? 'absent' : 'present',
+                        time: i === 7 ? '-' : '12:45',
+                        note: '',
+                        proofPhoto: ''
+                    }))
+                }
+            ];
+
+            return data;
+        }
+
+        function getTodayString() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function getOffsetDateString(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const offset = d.getTimezoneOffset() * 60000;
+            return new Date(d - offset).toISOString().split('T')[0];
+        }
+
+        function getCurrentTimeString() {
+            return new Date().toTimeString().slice(0, 5);
+        }
+
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${d} ${months[m - 1]} ${y + 543}`;
+        }
+
+        function compressImageFile(file, maxWidth = 600, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ==================== LOGIN LOGIC (ADMIN VS MEMBER) ====================
+        function setLoginRole(role) {
+            loginRole = role;
+            const memberBtn = document.getElementById('role-tab-member');
+            const adminBtn = document.getElementById('role-tab-admin');
+            const memberForm = document.getElementById('member-login-form');
+            const adminForm = document.getElementById('admin-login-form');
+
+            if (role === 'member') {
+                memberBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-900 text-white shadow-sm';
+                adminBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-blue-900 hover:bg-blue-100/70';
+                memberForm.classList.remove('hidden');
+                adminForm.classList.add('hidden');
+            } else {
+                adminBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-900 text-white shadow-sm';
+                memberBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-blue-900 hover:bg-blue-100/70';
+                adminForm.classList.remove('hidden');
+                memberForm.classList.add('hidden');
+            }
+            onLoginDeptChange();
+        }
+
+        function onLoginDeptChange() {
+            const dept = document.querySelector('input[name="department"]:checked').value;
+
+            const hintSpan = document.querySelector('#demo-admin-hint span');
+            if (hintSpan) {
+                hintSpan.textContent = `รหัสเริ่มต้น: ${appData.passwords[dept]} (คลิกกรอก)`;
+            }
+
+            const select = document.getElementById('member-login-select');
+            const members = appData.members[dept] || [];
+            select.innerHTML = members.map(m =>
+                `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.nickname)}) - ${escapeHtml(m.role)}</option>`
+            ).join('');
+        }
+
+        function fillDemoAdminPassword() {
+            const dept = document.querySelector('input[name="department"]:checked').value;
+            document.getElementById('admin-password').value = appData.passwords[dept];
+        }
+
+        function toggleAdminPassVisibility() {
+            const input = document.getElementById('admin-password');
+            const icon = document.getElementById('admin-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        document.getElementById('member-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dept = document.querySelector('input[name="department"]:checked').value;
+            const memberId = document.getElementById('member-login-select').value;
+            const member = appData.members[dept].find(m => m.id === memberId);
+
+            if (!member) {
+                showToast('กรุณาเลือกรายชื่อของคุณ', 'error');
+                return;
+            }
+
+            currentRole = 'member';
+            currentDept = dept;
+            currentMemberId = member.id;
+            enterApp();
+            showToast(`ยินดีต้อนรับ ${member.nickname} (${DEPT_NAMES[dept]})`, 'success');
+        });
+
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dept = document.querySelector('input[name="department"]:checked').value;
+            const pass = document.getElementById('admin-password').value.trim();
+
+            if (pass === appData.passwords[dept]) {
+                currentRole = 'admin';
+                currentDept = dept;
+                currentMemberId = null;
+                document.getElementById('admin-password').value = '';
+                enterApp();
+                showToast(`เข้าสู่ระบบแอดมิน${DEPT_NAMES[dept]}เรียบร้อย`, 'success');
+            } else {
+                showToast('รหัสผ่านแอดมินไม่ถูกต้อง', 'error');
+                document.getElementById('admin-password').focus();
+            }
+        });
+
+        function enterApp() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+
+            document.getElementById('header-dept-name').textContent = DEPT_NAMES[currentDept];
+            updateSheetSyncBadge(googleSheetUrl ? 'ok' : 'off');
+
+            const roleBadge = document.getElementById('header-role-badge');
+            const subtitle = document.getElementById('header-user-subtitle');
+
+            if (currentRole === 'admin') {
+                roleBadge.textContent = 'แอดมิน';
+                roleBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-white text-blue-950 font-bold shrink-0 shadow-sm';
+                subtitle.textContent = `สภานักเรียน โรงเรียนอำนาจเจริญ • ${APP_VERSION}`;
+                const sheetUrlInput = document.getElementById('google-sheet-url');
+                if (sheetUrlInput) sheetUrlInput.value = googleSheetUrl;
+                buildNavigationMenu('admin');
+                document.getElementById('admin-checkin-date').value = getTodayString();
+                loadAdminCheckinSession();
+                switchTab('admin-checkin');
+            } else {
+                const member = appData.members[currentDept].find(m => m.id === currentMemberId);
+                roleBadge.textContent = 'คนในฝ่าย';
+                roleBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-950 font-bold shrink-0';
+                subtitle.textContent = member ? `${member.name} (${member.nickname}) • ${APP_VERSION}` : `สภานักเรียน โรงเรียนอำนาจเจริญ • ${APP_VERSION}`;
+                buildNavigationMenu('member');
+                document.getElementById('self-date').value = getTodayString();
+                renderMemberSelfPortal();
+                switchTab('member-self');
+            }
+        }
+
+        function logout() {
+            currentRole = null;
+            currentDept = null;
+            currentMemberId = null;
+            currentSessionId = null;
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            onLoginDeptChange();
+        }
+
+        // ==================== DYNAMIC NAVIGATION ====================
+        function buildNavigationMenu(role) {
+            const desktopNav = document.getElementById('desktop-nav');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            const items = role === 'admin'
+                ? [
+                    { id: 'admin-checkin', label: 'เช็คชื่อ & ตรวจรูป', mLabel: 'เช็คชื่อ', icon: 'check-square' },
+                    { id: 'ranking', label: 'จัดอันดับการทำงาน', mLabel: 'จัดอันดับ', icon: 'trophy' },
+                    { id: 'admin-history', label: 'ประวัติ & รายงาน', mLabel: 'ประวัติ', icon: 'history' },
+                    { id: 'admin-members', label: 'จัดการสมาชิก', mLabel: 'สมาชิก', icon: 'users' },
+                    { id: 'admin-settings', label: 'ตั้งค่า', mLabel: 'ตั้งค่า', icon: 'settings' }
+                ]
+                : [
+                    { id: 'member-self', label: 'เช็คชื่อด้วยตัวเอง & โปรไฟล์', mLabel: 'เช็คชื่อ/โปรไฟล์', icon: 'camera' },
+                    { id: 'ranking', label: 'จัดอันดับการทำงานในภาพรวม', mLabel: 'จัดอันดับงาน', icon: 'trophy' }
+                ];
+
+            desktopNav.innerHTML = items.map(it => `
+                <button onclick="switchTab('${it.id}')" data-tab="${it.id}"
+                    class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 text-white/90 hover:text-white hover:bg-white/15">
+                    <i data-lucide="${it.icon}" class="w-4 h-4"></i>
+                    <span>${it.label}</span>
+                </button>
+            `).join('');
+
+            mobileNav.innerHTML = items.map(it => `
+                <button onclick="switchTab('${it.id}')" data-tab="${it.id}"
+                    class="nav-btn-mobile flex-1 py-1.5 flex flex-col items-center gap-1 text-slate-400 font-medium">
+                    <i data-lucide="${it.icon}" class="w-5 h-5"></i>
+                    <span class="text-[11px] leading-tight">${it.mLabel}</span>
+                </button>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-btn-desktop px-3.5 py-2 rounded-xl text-xs lg:text-sm font-bold transition-all flex items-center gap-1.5 bg-white text-blue-950 shadow-sm';
+                } else {
+                    btn.className = 'nav-btn-desktop px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 text-white/90 hover:text-white hover:bg-white/15';
+                }
+            });
+
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-btn-mobile flex-1 py-1.5 flex flex-col items-center gap-1 text-blue-900 font-bold';
+                } else {
+                    btn.className = 'nav-btn-mobile flex-1 py-1.5 flex flex-col items-center gap-1 text-slate-400 font-medium';
+                }
+            });
+
+            if (tabId === 'ranking') renderRankingPage();
+            else if (tabId === 'admin-checkin') renderAdminCheckinList();
+            else if (tabId === 'admin-history') renderAdminHistory();
+            else if (tabId === 'admin-members') renderMembersManagement();
+            else if (tabId === 'member-self') renderMemberSelfPortal();
+
+            lucide.createIcons();
+        }
+
+        // ==================== MEMBER PORTAL: PROFILE PHOTO & SELF CHECK-IN ====================
+        function renderMemberSelfPortal() {
+            const member = appData.members[currentDept].find(m => m.id === currentMemberId);
+            if (!member) return;
+
+            const avatarBox = document.getElementById('member-profile-avatar');
+            const removeBtn = document.getElementById('remove-profile-photo-btn');
+
+            if (member.avatar) {
+                avatarBox.innerHTML = `<img src="${member.avatar}" alt="${escapeHtml(member.nickname)}" class="w-full h-full object-cover">`;
+                if (removeBtn) removeBtn.classList.remove('hidden');
+            } else {
+                avatarBox.innerHTML = `<span>${escapeHtml(member.nickname.slice(0, 3))}</span>`;
+                if (removeBtn) removeBtn.classList.add('hidden');
+            }
+
+            document.getElementById('member-card-dept').textContent = DEPT_NAMES[currentDept];
+            document.getElementById('member-card-code').textContent = member.code;
+            document.getElementById('member-card-name').textContent = member.name;
+            document.getElementById('member-card-role').textContent = member.role;
+
+            let pCount = 0, aCount = 0;
+            appData.records[currentDept].forEach(rec => {
+                const ent = rec.entries.find(e => e.memberId === member.id);
+                if (ent) {
+                    if (ent.status === 'present' || ent.status === 'late') pCount++;
+                    else if (ent.status === 'absent') aCount++;
+                }
+            });
+            document.getElementById('member-personal-present').textContent = `${pCount} ครั้ง`;
+            document.getElementById('member-personal-absent').textContent = `${aCount} ครั้ง`;
+
+            loadSelfCheckinState();
+            lucide.createIcons();
+        }
+
+        async function handleProfilePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const compressedBase64 = await compressImageFile(file, 320, 0.78);
+                const member = appData.members[currentDept].find(m => m.id === currentMemberId);
+                if (member) {
+                    member.avatar = compressedBase64;
+                    saveAppData();
+                    renderMemberSelfPortal();
+                    showToast('อัปเดตรูปโปรไฟล์ของคุณเรียบร้อยแล้ว!', 'success');
+                }
+            } catch (err) {
+                showToast('ไม่สามารถอัปโหลดรูปภาพได้ กรุณาลองใหม่', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function removeOwnProfilePhoto() {
+            const member = appData.members[currentDept].find(m => m.id === currentMemberId);
+            if (!member || !member.avatar) return;
+            member.avatar = '';
+            saveAppData();
+            renderMemberSelfPortal();
+            showToast('ลบรูปโปรไฟล์เรียบร้อยแล้ว', 'success');
+        }
+
+        function loadSelfCheckinState() {
+            const dateVal = document.getElementById('self-date').value;
+            const records = appData.records[currentDept];
+            const rec = records.find(r => r.date === dateVal);
+
+            pendingSelfProofPhoto = '';
+            document.getElementById('self-photo-placeholder').classList.remove('hidden');
+            document.getElementById('self-photo-preview-wrap').classList.add('hidden');
+            document.getElementById('self-note').value = '';
+
+            if (rec) {
+                document.getElementById('self-event').value = rec.eventName;
+                const myEntry = rec.entries.find(e => e.memberId === currentMemberId);
+                if (myEntry) {
+                    const radio = document.querySelector(`input[name="self-status"][value="${myEntry.status}"]`);
+                    if (radio) radio.checked = true;
+                    document.getElementById('self-note').value = myEntry.note || '';
+                    if (myEntry.proofPhoto) {
+                        pendingSelfProofPhoto = myEntry.proofPhoto;
+                        document.getElementById('self-photo-preview').src = myEntry.proofPhoto;
+                        document.getElementById('self-photo-placeholder').classList.add('hidden');
+                        document.getElementById('self-photo-preview-wrap').classList.remove('hidden');
+                    }
+                }
+            } else {
+                document.getElementById('self-event').value = 'ปฏิบัติหน้าที่สภาประจำวัน';
+            }
+
+            renderMemberReadOnlyTeamList(rec);
+        }
+
+        async function handleProofPhotoSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const compressed = await compressImageFile(file, 650, 0.72);
+                pendingSelfProofPhoto = compressed;
+                document.getElementById('self-photo-preview').src = compressed;
+                document.getElementById('self-photo-placeholder').classList.add('hidden');
+                document.getElementById('self-photo-preview-wrap').classList.remove('hidden');
+                showToast('แนบรูปภาพหลักฐานพร้อมส่งแล้ว', 'info');
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาดในการโหลดรูปภาพ', 'error');
+            }
+            event.target.value = '';
+        }
+
+        document.getElementById('self-checkin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dateVal = document.getElementById('self-date').value;
+            const eventName = document.getElementById('self-event').value.trim() || 'ปฏิบัติหน้าที่ประจำวัน';
+            const status = document.querySelector('input[name="self-status"]:checked').value;
+            const note = document.getElementById('self-note').value.trim();
+
+            if (!pendingSelfProofPhoto) {
+                showToast('กรุณาถ่ายรูปหรือแนบรูปภาพหลักฐานก่อนกดส่งเช็คชื่อ', 'error');
+                return;
+            }
+
+            const records = appData.records[currentDept];
+            let rec = records.find(r => r.date === dateVal);
+            const nowTime = getCurrentTimeString();
+
+            if (!rec) {
+                rec = {
+                    id: 'rec-' + Date.now(),
+                    date: dateVal,
+                    eventName,
+                    updatedAt: nowTime,
+                    entries: appData.members[currentDept].map(m => ({
+                        memberId: m.id,
+                        status: m.id === currentMemberId ? status : 'absent',
+                        time: m.id === currentMemberId ? nowTime : '-',
+                        note: m.id === currentMemberId ? note : '',
+                        proofPhoto: m.id === currentMemberId ? pendingSelfProofPhoto : ''
+                    }))
+                };
+                records.unshift(rec);
+                records.sort((a, b) => b.date.localeCompare(a.date));
+            } else {
+                rec.updatedAt = nowTime;
+                const ent = rec.entries.find(x => x.memberId === currentMemberId);
+                if (ent) {
+                    ent.status = status;
+                    ent.time = nowTime;
+                    ent.note = note;
+                    ent.proofPhoto = pendingSelfProofPhoto;
+                } else {
+                    rec.entries.push({
+                        memberId: currentMemberId,
+                        status,
+                        time: nowTime,
+                        note,
+                        proofPhoto: pendingSelfProofPhoto
+                    });
+                }
+            }
+
+            saveAppData();
+            renderMemberSelfPortal();
+            showToast('ส่งรูปภาพและบันทึกการเช็คชื่อของคุณเรียบร้อยแล้ว!', 'success');
+        });
+
+        function renderMemberReadOnlyTeamList(rec) {
+            const container = document.getElementById('member-readonly-team-list');
+            const members = appData.members[currentDept];
+
+            const statusBadge = {
+                present: '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[11px]">มาทำงาน</span>',
+                late: '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[11px]">มาสาย</span>',
+                leave: '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 font-bold text-[11px]">ลา</span>',
+                absent: '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[11px]">ยังไม่เช็ค/ขาด</span>'
+            };
+
+            container.innerHTML = members.map(m => {
+                const ent = rec ? rec.entries.find(e => e.memberId === m.id) : null;
+                const st = ent ? ent.status : 'absent';
+
+                return `
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${renderAvatarCircle(m, 'w-9 h-9 text-xs')}
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(m.nickname)} (${escapeHtml(m.name.split(' ')[0])})</div>
+                                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(m.role)}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${ent && ent.proofPhoto ? `<button type="button" onclick="viewProofPhotoModal('${escapeHtml(m.name)}', '${ent.time || ''}', '${ent.proofPhoto}')" class="p-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200" title="ดูรูปหลักฐาน"><i data-lucide="image" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${statusBadge[st]}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== SHARED PAGE: OVERALL WORK RANKING & INACTIVE ALERTS ====================
+        function setRankingFilter(filter) {
+            rankingFilter = filter;
+            document.querySelectorAll('.rank-filter-btn').forEach(btn => {
+                if (btn.dataset.rfilter === filter) {
+                    btn.className = 'rank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white shadow-sm transition-all';
+                } else {
+                    btn.className = 'rank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold text-blue-900 hover:bg-blue-100 transition-all';
+                }
+            });
+            renderRankingPage();
+        }
+
+        function renderRankingPage() {
+            const deptsToInclude = rankingFilter === 'all' ? ['activity', 'hospitality'] : [rankingFilter];
+            const statsList = [];
+
+            deptsToInclude.forEach(deptKey => {
+                const members = appData.members[deptKey];
+                const records = appData.records[deptKey];
+
+                members.forEach(m => {
+                    let present = 0, late = 0, leave = 0, absent = 0;
+                    records.forEach(rec => {
+                        const ent = rec.entries.find(e => e.memberId === m.id);
+                        if (ent) {
+                            if (ent.status === 'present') present++;
+                            else if (ent.status === 'late') late++;
+                            else if (ent.status === 'leave') leave++;
+                            else if (ent.status === 'absent') absent++;
+                        }
+                    });
+
+                    const totalEvents = present + late + leave + absent;
+                    const score = totalEvents > 0
+                        ? Math.round(((present * 1 + late * 0.7 + leave * 0.4) / totalEvents) * 100)
+                        : 0;
+
+                    statsList.push({
+                        ...m,
+                        deptKey,
+                        deptName: DEPT_NAMES[deptKey],
+                        present,
+                        late,
+                        leave,
+                        absent,
+                        totalEvents,
+                        score
+                    });
+                });
+            });
+
+            statsList.sort((a, b) => b.score - a.score || b.present - a.present || a.absent - b.absent);
+
+            const avgScore = statsList.length
+                ? Math.round(statsList.reduce((acc, s) => acc + s.score, 0) / statsList.length)
+                : 0;
+            const topWorkers = statsList.filter(s => s.score >= 80 && s.totalEvents > 0);
+            const inactiveWorkers = statsList.filter(s => s.score < 60 || s.absent >= 2);
+
+            document.getElementById('rank-kpi-members').textContent = `${statsList.length} คน`;
+            document.getElementById('rank-kpi-avg').textContent = `${avgScore}%`;
+            document.getElementById('rank-kpi-top').textContent = `${topWorkers.length} คน`;
+            document.getElementById('rank-kpi-inactive').textContent = `${inactiveWorkers.length} คน`;
+
+            document.getElementById('inactive-count-badge').textContent = `พบ ${inactiveWorkers.length} คน`;
+            const inactiveGrid = document.getElementById('inactive-members-grid');
+
+            if (inactiveWorkers.length === 0) {
+                inactiveGrid.innerHTML = `
+                    <div class="col-span-full p-6 rounded-2xl bg-emerald-50 text-emerald-700 text-center text-sm font-semibold">
+                        🎉 ยอดเยี่ยม! ไม่มีสมาชิกที่เข้าข่ายไม่ทำงานหรือขาดงานบ่อย
+                    </div>
+                `;
+            } else {
+                const worstFirst = [...inactiveWorkers].sort((a, b) => a.score - b.score || b.absent - a.absent);
+                inactiveGrid.innerHTML = worstFirst.map(w => `
+                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderAvatarCircle(w, 'w-11 h-11 text-sm border-2 border-rose-300')}
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(w.name)}</div>
+                                <div class="text-xs text-slate-500 truncate">${w.deptName} • ${escapeHtml(w.nickname)}</div>
+                                <div class="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-rose-700">
+                                    <span class="px-2 py-0.5 rounded bg-rose-200/80">ขาดงาน ${w.absent} ครั้ง</span>
+                                    <span>(มา ${w.present}/${w.totalEvents})</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-lg font-extrabold text-rose-600">${w.score}%</div>
+                            <div class="text-[10px] font-semibold text-rose-500">ความรับผิดชอบ</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const leaderboard = document.getElementById('leaderboard-list');
+            leaderboard.innerHTML = statsList.map((item, idx) => {
+                const rank = idx + 1;
+                let rankBadge = `<span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">${rank}</span>`;
+                let rowHighlight = 'bg-slate-50/60 border-slate-200/80';
+
+                if (rank === 1) {
+                    rankBadge = `<span class="w-8 h-8 rounded-xl bg-blue-900 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">🥇</span>`;
+                    rowHighlight = 'bg-gradient-to-r from-blue-50 to-white border-blue-300';
+                } else if (rank === 2) {
+                    rankBadge = `<span class="w-8 h-8 rounded-xl bg-blue-200 text-blue-950 font-extrabold text-sm flex items-center justify-center shrink-0">🥈</span>`;
+                    rowHighlight = 'bg-blue-50/50 border-blue-200';
+                } else if (rank === 3) {
+                    rankBadge = `<span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-900 font-extrabold text-sm flex items-center justify-center shrink-0">🥉</span>`;
+                } else if (item.score < 60) {
+                    rowHighlight = 'bg-rose-50/30 border-rose-200/80';
+                }
+
+                const barColor = item.score >= 80 ? 'bg-blue-800' : (item.score >= 60 ? 'bg-sky-500' : 'bg-rose-500');
+
+                return `
+                    <div class="p-3.5 sm:p-4 rounded-2xl border ${rowHighlight} flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${rankBadge}
+                            ${renderAvatarCircle(item, 'w-11 h-11 text-sm')}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(item.name)}</span>
+                                    <span class="text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-medium">${escapeHtml(item.nickname)}</span>
+                                    <span class="text-[11px] px-2 py-0.5 rounded-full ${item.deptKey === 'activity' ? 'bg-blue-100 text-blue-900' : 'bg-slate-200/80 text-slate-800'} font-semibold">${item.deptName}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                                    <span>${escapeHtml(item.role)}</span>
+                                    <span>•</span>
+                                    <span class="text-emerald-600 font-semibold">มา ${item.present}</span>
+                                    <span class="text-amber-600 font-semibold">สาย ${item.late}</span>
+                                    <span class="text-blue-700 font-semibold">ลา ${item.leave}</span>
+                                    <span class="text-rose-600 font-semibold">ขาด ${item.absent}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 sm:w-48 shrink-0">
+                            <div class="flex-1 h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+                                <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${item.score}%"></div>
+                            </div>
+                            <span class="w-12 text-right font-extrabold text-sm ${item.score < 60 ? 'text-rose-600' : 'text-blue-900'}">${item.score}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== ADMIN PORTAL: CHECK-IN & PHOTO VERIFICATION ====================
+        function togglePresetMenu() {
+            document.getElementById('preset-menu').classList.toggle('hidden');
+        }
+
+        function selectEventPreset(name) {
+            document.getElementById('admin-checkin-event').value = name;
+            document.getElementById('preset-menu').classList.add('hidden');
+        }
+
+        function loadAdminCheckinSession(specificRecordId = null) {
+            const members = appData.members[currentDept];
+            const dateVal = document.getElementById('admin-checkin-date').value;
+            const records = appData.records[currentDept];
+
+            let existingRecord = specificRecordId
+                ? records.find(r => r.id === specificRecordId)
+                : records.find(r => r.date === dateVal);
+
+            currentAttendanceMap = {};
+
+            if (existingRecord) {
+                currentSessionId = existingRecord.id;
+                document.getElementById('admin-checkin-date').value = existingRecord.date;
+                document.getElementById('admin-checkin-event').value = existingRecord.eventName;
+
+                members.forEach(m => {
+                    const found = existingRecord.entries.find(e => e.memberId === m.id);
+                    currentAttendanceMap[m.id] = found
+                        ? { status: found.status, time: found.time || '', note: found.note || '', proofPhoto: found.proofPhoto || '' }
+                        : { status: 'present', time: getCurrentTimeString(), note: '', proofPhoto: '' };
+                });
+            } else {
+                currentSessionId = null;
+                document.getElementById('admin-checkin-event').value = '';
+                const nowTime = getCurrentTimeString();
+                members.forEach(m => {
+                    currentAttendanceMap[m.id] = {
+                        status: 'present',
+                        time: nowTime,
+                        note: '',
+                        proofPhoto: ''
+                    };
+                });
+            }
+
+            renderAdminCheckinList();
+        }
+
+        function setMemberStatus(memberId, status) {
+            if (!currentAttendanceMap[memberId]) {
+                currentAttendanceMap[memberId] = { status: 'present', time: '', note: '', proofPhoto: '' };
+            }
+            currentAttendanceMap[memberId].status = status;
+            if (status === 'present' || status === 'late') {
+                if (!currentAttendanceMap[memberId].time || currentAttendanceMap[memberId].time === '-') {
+                    currentAttendanceMap[memberId].time = getCurrentTimeString();
+                }
+            } else {
+                currentAttendanceMap[memberId].time = '-';
+            }
+            renderAdminCheckinList();
+        }
+
+        function markAllStatus(status) {
+            const nowTime = getCurrentTimeString();
+            Object.keys(currentAttendanceMap).forEach(id => {
+                currentAttendanceMap[id].status = status;
+                currentAttendanceMap[id].time = nowTime;
+            });
+            renderAdminCheckinList();
+            showToast('เช็คสถานะสมาชิกทุกคนเป็น "มาทำงาน" แล้ว', 'success');
+        }
+
+        function updateLiveSummary() {
+            const members = appData.members[currentDept];
+            let present = 0, late = 0, leave = 0, absent = 0;
+
+            members.forEach(m => {
+                const st = currentAttendanceMap[m.id]?.status || 'present';
+                if (st === 'present') present++;
+                else if (st === 'late') late++;
+                else if (st === 'leave') leave++;
+                else if (st === 'absent') absent++;
+            });
+
+            document.getElementById('live-total').textContent = members.length;
+            document.getElementById('live-present').textContent = present;
+            document.getElementById('live-late').textContent = late;
+            document.getElementById('live-leave').textContent = leave;
+            document.getElementById('live-absent').textContent = absent;
+        }
+
+        function renderAdminCheckinList() {
+            const container = document.getElementById('admin-checkin-list');
+            const search = document.getElementById('admin-checkin-search').value.toLowerCase().trim();
+            const members = appData.members[currentDept];
+
+            updateLiveSummary();
+
+            const filtered = members.filter(m =>
+                m.name.toLowerCase().includes(search) ||
+                m.nickname.toLowerCase().includes(search) ||
+                m.code.toLowerCase().includes(search) ||
+                m.role.toLowerCase().includes(search)
+            );
+
+            container.innerHTML = filtered.map(m => {
+                const state = currentAttendanceMap[m.id] || { status: 'present', time: '-', note: '', proofPhoto: '' };
+                const st = state.status;
+
+                const borderClass = {
+                    present: 'border-blue-100',
+                    late: 'border-amber-300 bg-amber-50/15',
+                    leave: 'border-blue-300 bg-blue-50/20',
+                    absent: 'border-rose-300 bg-rose-50/15'
+                }[st];
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border ${borderClass} flex flex-col justify-between gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${renderAvatarCircle(m, 'w-11 h-11 text-sm')}
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(m.name)}</span>
+                                        <span class="text-xs px-2 py-0.5 rounded-md bg-blue-50 text-blue-900 font-semibold">${escapeHtml(m.nickname)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                        <span>${escapeHtml(m.role)}</span>
+                                        ${state.time && state.time !== '-' ? `<span class="text-emerald-600 font-semibold">• ${state.time} น.</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${state.proofPhoto ? `
+                                    <button type="button" onclick="viewProofPhotoModal('${escapeHtml(m.name)}', '${state.time || ''}', '${state.proofPhoto}')"
+                                        class="px-2.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs flex items-center gap-1 shadow-sm" title="ดูรูปหลักฐานที่สมาชิกส่งมา">
+                                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                                        <span>ดูรูปส่งงาน</span>
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="openNoteModal('${m.id}')" title="เพิ่มหมายเหตุ"
+                                    class="p-2 rounded-xl border ${state.note ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'}">
+                                    <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${state.note ? `
+                            <div class="text-xs bg-blue-50 text-blue-950 px-3 py-1.5 rounded-lg border border-blue-200/70">
+                                หมายเหตุ: ${escapeHtml(state.note)}
+                            </div>
+                        ` : ''}
+
+                        <div class="grid grid-cols-4 gap-1.5 pt-1">
+                            <button type="button" onclick="setMemberStatus('${m.id}', 'present')"
+                                class="py-2 rounded-xl text-xs font-bold transition-all ${st === 'present' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-emerald-50'}">
+                                มา
+                            </button>
+                            <button type="button" onclick="setMemberStatus('${m.id}', 'late')"
+                                class="py-2 rounded-xl text-xs font-bold transition-all ${st === 'late' ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-amber-50'}">
+                                สาย
+                            </button>
+                            <button type="button" onclick="setMemberStatus('${m.id}', 'leave')"
+                                class="py-2 rounded-xl text-xs font-bold transition-all ${st === 'leave' ? 'bg-blue-800 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-blue-50'}">
+                                ลา
+                            </button>
+                            <button type="button" onclick="setMemberStatus('${m.id}', 'absent')"
+                                class="py-2 rounded-xl text-xs font-bold transition-all ${st === 'absent' ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-rose-50'}">
+                                ขาด
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openNoteModal(memberId) {
+            const member = appData.members[currentDept].find(m => m.id === memberId);
+            if (!member) return;
+            const currentNote = currentAttendanceMap[memberId]?.note || '';
+
+            showModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-slate-800">หมายเหตุการปฏิบัติงาน</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-3">สมาชิก: <span class="font-bold text-slate-800">${escapeHtml(member.name)}</span></p>
+                    <input type="text" id="modal-note-input" value="${escapeHtml(currentNote)}" placeholder="กรอกหมายเหตุ..."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm mb-4">
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">ยกเลิก</button>
+                        <button type="button" onclick="saveMemberNote('${memberId}')" class="px-5 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold">บันทึก</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function saveMemberNote(memberId) {
+            if (currentAttendanceMap[memberId]) {
+                currentAttendanceMap[memberId].note = document.getElementById('modal-note-input').value.trim();
+            }
+            closeModal();
+            renderAdminCheckinList();
+        }
+
+        function saveAdminAttendance() {
+            const dateVal = document.getElementById('admin-checkin-date').value;
+            let eventName = document.getElementById('admin-checkin-event').value.trim() || 'ปฏิบัติหน้าที่ประจำวัน';
+            document.getElementById('admin-checkin-event').value = eventName;
+
+            const members = appData.members[currentDept];
+            const entries = members.map(m => ({
+                memberId: m.id,
+                status: currentAttendanceMap[m.id]?.status || 'present',
+                time: currentAttendanceMap[m.id]?.time || getCurrentTimeString(),
+                note: currentAttendanceMap[m.id]?.note || '',
+                proofPhoto: currentAttendanceMap[m.id]?.proofPhoto || ''
+            }));
+
+            const records = appData.records[currentDept];
+            if (currentSessionId) {
+                const idx = records.findIndex(r => r.id === currentSessionId);
+                if (idx !== -1) {
+                    records[idx] = { ...records[idx], date: dateVal, eventName, updatedAt: getCurrentTimeString(), entries };
+                }
+            } else {
+                const newId = 'rec-' + Date.now();
+                records.unshift({ id: newId, date: dateVal, eventName, updatedAt: getCurrentTimeString(), entries });
+                currentSessionId = newId;
+            }
+
+            records.sort((a, b) => b.date.localeCompare(a.date));
+            saveAppData();
+            showToast(`บันทึกการเช็คชื่อ "${eventName}" เรียบร้อยแล้ว`, 'success');
+        }
+
+        // ==================== ADMIN HISTORY & MEMBERS & SETTINGS ====================
+        function renderAdminHistory() {
+            const records = appData.records[currentDept];
+            const list = document.getElementById('admin-history-list');
+
+            if (records.length === 0) {
+                list.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center text-slate-500">ยังไม่มีประวัติการเช็คชื่อ</div>`;
+                return;
+            }
+
+            list.innerHTML = records.map(rec => {
+                let p = 0, l = 0, lv = 0, a = 0, photos = 0;
+                rec.entries.forEach(e => {
+                    if (e.status === 'present') p++;
+                    else if (e.status === 'late') l++;
+                    else if (e.status === 'leave') lv++;
+                    else if (e.status === 'absent') a++;
+                    if (e.proofPhoto) photos++;
+                });
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-100 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-bold">${formatThaiDate(rec.date)}</span>
+                                ${photos > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">📸 มีรูปส่งงาน ${photos} รูป</span>` : ''}
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-base mt-2">${escapeHtml(rec.eventName)}</h4>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-bold flex-wrap">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700">มา ${p}</span>
+                            <span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700">สาย ${l}</span>
+                            <span class="px-2.5 py-1 rounded-md bg-sky-50 text-sky-700">ลา ${lv}</span>
+                            <span class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700">ขาด ${a}</span>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                            <button type="button" onclick="editAdminRecord('${rec.id}')" class="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold">
+                                ดูรูปหลักฐาน / แก้ไข
+                            </button>
+                            <button type="button" onclick="deleteAdminRecord('${rec.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function editAdminRecord(recordId) {
+            loadAdminCheckinSession(recordId);
+            switchTab('admin-checkin');
+        }
+
+        function deleteAdminRecord(recordId) {
+            appData.records[currentDept] = appData.records[currentDept].filter(r => r.id !== recordId);
+            saveAppData();
+            renderAdminHistory();
+            showToast('ลบรายการประวัติแล้ว', 'success');
+        }
+
+        function renderMembersManagement() {
+            const members = appData.members[currentDept];
+            const search = document.getElementById('member-manage-search').value.toLowerCase().trim();
+            document.getElementById('members-dept-title').textContent = DEPT_NAMES[currentDept];
+            document.getElementById('members-total-count').textContent = members.length;
+
+            const filtered = members.filter(m =>
+                m.name.toLowerCase().includes(search) ||
+                m.nickname.toLowerCase().includes(search) ||
+                m.code.toLowerCase().includes(search)
+            );
+
+            document.getElementById('members-manage-list').innerHTML = filtered.map(m => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative shrink-0">
+                            ${renderAvatarCircle(m, 'w-12 h-12 text-sm')}
+                            <label for="admin-avatar-file-${m.id}" title="เปลี่ยนรูปโปรไฟล์สมาชิก"
+                                class="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-blue-900 hover:bg-blue-950 text-white flex items-center justify-center cursor-pointer shadow border border-white">
+                                <i data-lucide="camera" class="w-3 h-3"></i>
+                            </label>
+                            <input type="file" id="admin-avatar-file-${m.id}" accept="image/*" onchange="handleAdminMemberAvatarUpload(event, '${m.id}')" class="hidden">
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-sm truncate">${escapeHtml(m.name)} (${escapeHtml(m.nickname)})</div>
+                            <div class="text-xs text-slate-500 truncate">${escapeHtml(m.role)}</div>
+                            <div class="text-[11px] font-mono text-blue-800">รหัส: ${escapeHtml(m.code)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="openMemberModal('${m.id}')" title="แก้ไขข้อมูล" class="p-2 rounded-xl text-slate-500 hover:text-blue-900 hover:bg-blue-50">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="deleteMember('${m.id}')" title="ลบสมาชิก" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        async function handleAdminMemberAvatarUpload(event, memberId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const compressed = await compressImageFile(file, 320, 0.78);
+                const member = appData.members[currentDept].find(m => m.id === memberId);
+                if (member) {
+                    member.avatar = compressed;
+                    saveAppData();
+                    renderMembersManagement();
+                    showToast(`อัปเดตรูปโปรไฟล์ของ ${member.nickname} แล้ว`, 'success');
+                }
+            } catch (err) {
+                showToast('ไม่สามารถเปลี่ยนรูปโปรไฟล์ได้', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function openMemberModal(memberId = null) {
+            const isEdit = Boolean(memberId);
+            const member = isEdit
+                ? appData.members[currentDept].find(m => m.id === memberId)
+                : { code: '', name: '', nickname: '', role: 'กรรมการฝ่าย', avatar: '' };
+
+            showModal(`
+                <form onsubmit="saveMemberForm(event, '${memberId || ''}')" class="p-6 space-y-4 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-slate-800">${isEdit ? 'แก้ไขข้อมูลสมาชิก' : 'เพิ่มสมาชิกใหม่'}</h3>
+                        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">รหัสประจำตัว</label>
+                            <input type="text" id="m-code" required value="${escapeHtml(member.code)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อเล่น</label>
+                            <input type="text" id="m-nickname" required value="${escapeHtml(member.nickname)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ - นามสกุล</label>
+                        <input type="text" id="m-name" required value="${escapeHtml(member.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ตำแหน่งในฝ่าย</label>
+                        <input type="text" id="m-role" required value="${escapeHtml(member.role)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm">ยกเลิก</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">บันทึก</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveMemberForm(e, memberId) {
+            e.preventDefault();
+            const code = document.getElementById('m-code').value.trim();
+            const nickname = document.getElementById('m-nickname').value.trim();
+            const name = document.getElementById('m-name').value.trim();
+            const role = document.getElementById('m-role').value.trim();
+            const list = appData.members[currentDept];
+
+            if (memberId) {
+                const idx = list.findIndex(m => m.id === memberId);
+                if (idx !== -1) list[idx] = { ...list[idx], code, nickname, name, role };
+            } else {
+                const newId = `${currentDept.slice(0, 3)}-${Date.now()}`;
+                list.push({ id: newId, code, nickname, name, role, avatar: '' });
+                currentAttendanceMap[newId] = { status: 'present', time: getCurrentTimeString(), note: '', proofPhoto: '' };
+            }
+
+            saveAppData();
+            closeModal();
+            renderMembersManagement();
+            showToast('บันทึกข้อมูลสมาชิกเรียบร้อย', 'success');
+        }
+
+        function deleteMember(memberId) {
+            appData.members[currentDept] = appData.members[currentDept].filter(m => m.id !== memberId);
+            delete currentAttendanceMap[memberId];
+            saveAppData();
+            renderMembersManagement();
+            showToast('ลบรายชื่อสมาชิกแล้ว', 'success');
+        }
+
+        const changePassForm = document.getElementById('change-password-form');
+        if (changePassForm) {
+            changePassForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const p1 = document.getElementById('new-password').value.trim();
+                const p2 = document.getElementById('confirm-password').value.trim();
+                if (p1.length < 4 || p1 !== p2) {
+                    showToast('รหัสผ่านไม่ตรงกันหรือสั้นเกินไป (อย่างน้อย 4 ตัว)', 'error');
+                    return;
+                }
+                appData.passwords[currentDept] = p1;
+                saveAppData();
+                changePassForm.reset();
+                showToast('เปลี่ยนรหัสผ่านแอดมินเรียบร้อย', 'success');
+            });
+        }
+
+        function copyLineSummary() {
+            const dateVal = document.getElementById('admin-checkin-date').value;
+            const eventName = document.getElementById('admin-checkin-event').value.trim() || 'ปฏิบัติหน้าที่ประจำวัน';
+            const members = appData.members[currentDept];
+
+            const p = [], l = [], lv = [], a = [];
+            members.forEach(m => {
+                const st = currentAttendanceMap[m.id]?.status || 'present';
+                const label = `${m.nickname} (${m.name.split(' ')[0]})`;
+                if (st === 'present') p.push(label);
+                else if (st === 'late') l.push(label);
+                else if (st === 'leave') lv.push(label);
+                else a.push(label);
+            });
+
+            let text = `📋 สรุปยอดเช็คชื่อสภา (${DEPT_NAMES[currentDept]})\n`;
+            text += `📌 งาน: ${eventName}\n📅 วันที่: ${formatThaiDate(dateVal)}\n`;
+            text += `✅ มาทำงาน: ${p.length} คน\n⏰ มาสาย: ${l.length} คน\n📝 ลา: ${lv.length} คน\n❌ ขาดงาน: ${a.length} คน`;
+            if (a.length) text += `\n   - ${a.join(', ')}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('คัดลอกสรุปยอดส่ง LINE เรียบร้อย!', 'success');
+        }
+
+        function exportAllHistoryCSV() {
+            const records = appData.records[currentDept];
+            const members = appData.members[currentDept];
+            const statusThai = { present: 'มาทำงาน', late: 'มาสาย', leave: 'ลา', absent: 'ขาดงาน' };
+
+            let csv = '\uFEFFวันที่,ชื่องาน,รหัส,ชื่อ-สกุล,ชื่อเล่น,สถานะ,เวลา,หมายเหตุ\n';
+            records.forEach(rec => {
+                rec.entries.forEach(ent => {
+                    const m = members.find(x => x.id === ent.memberId);
+                    if (!m) return;
+                    csv += `${rec.date},"${rec.eventName}",${m.code},"${m.name}","${m.nickname}",${statusThai[ent.status]},${ent.time || '-'},"${ent.note || ''}"\n`;
+                });
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `รายงานเช็คชื่อ_${DEPT_NAMES[currentDept]}_${getTodayString()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `สำรองข้อมูลสภา_${getTodayString()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.passwords && parsed.members && parsed.records) {
+                        appData = normalizeAppData(parsed);
+                        saveAppData();
+                        loadAdminCheckinSession();
+                        showToast('กู้คืนข้อมูลสำเร็จ', 'success');
+                    }
+                } catch (err) {
+                    showToast('ไฟล์ไม่ถูกต้อง', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetSystem() {
+            localStorage.removeItem(STORAGE_KEY);
+            appData = createSeededData();
+            saveAppData(appData, Boolean(googleSheetUrl));
+            loadAdminCheckinSession();
+            showToast('รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นแล้ว', 'success');
+        }
+
+        // ==================== UI HELPERS ====================
+        function renderAvatarCircle(member, sizeClasses = 'w-10 h-10 text-sm') {
+            if (member.avatar) {
+                return `<div class="${sizeClasses} rounded-xl overflow-hidden bg-blue-50 border border-blue-200 shrink-0">
+                    <img src="${member.avatar}" alt="${escapeHtml(member.nickname)}" class="w-full h-full object-cover">
+                </div>`;
+            }
+            return `<div class="${sizeClasses} rounded-xl bg-gradient-to-br from-blue-100 to-white text-blue-950 border border-blue-200 font-bold flex items-center justify-center shrink-0">
+                ${escapeHtml((member.nickname || '?').slice(0, 3))}
+            </div>`;
+        }
+
+        function viewProofPhotoModal(memberName, timeStr, photoSrc) {
+            showModal(`
+                <div class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">หลักฐานการเช็คชื่อ</h3>
+                            <p class="text-xs text-slate-500">${memberName} ${timeStr && timeStr !== '-' ? `• เวลา ${timeStr} น.` : ''}</p>
+                        </div>
+                        <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="bg-slate-100 rounded-2xl p-2 flex items-center justify-center overflow-hidden">
+                        <img src="${photoSrc}" alt="หลักฐานการทำงาน" class="max-h-[65vh] w-auto rounded-xl object-contain">
+                    </div>
+                </div>
+            `);
+        }
+
+        function showModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = htmlContent;
+            backdrop.classList.remove('hidden');
+            lucide.createIcons();
+            requestAnimationFrame(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modal-backdrop');
+            const content = document.getElementById('modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => backdrop.classList.add('hidden'), 150);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-blue-950 text-white border-blue-300',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-white text-blue-950 border-blue-800'
+            }[type];
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border-b-2 ${styles} text-sm font-bold transition-all duration-300 opacity-0`;
+            toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
